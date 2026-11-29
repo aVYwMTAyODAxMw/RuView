@@ -1,0 +1,47 @@
+
+name: Build RuView DevKitC
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.4
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build ESP32-S3 DevKitC
+        working-directory: firmware/esp32-csi-node
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+
+          idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.devkitc" set-target esp32s3
+
+          idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.devkitc" build
+
+      - name: Prepare firmware files
+        working-directory: firmware/esp32-csi-node
+        shell: bash
+        run: |
+          mkdir -p release-devkitc
+
+          cp build/bootloader/bootloader.bin release-devkitc/
+          cp build/partition_table/partition-table.bin release-devkitc/
+          cp build/ota_data_initial.bin release-devkitc/
+          cp build/esp32-csi-node.bin release-devkitc/
+
+          cp build/flasher_args.json release-devkitc/
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: ruview-esp32s3-devkitc
+          path: firmware/esp32-csi-node/release-devkitc/
+          retention-days: 7
